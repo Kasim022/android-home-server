@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro Arcade</title>
+<style>
+  :root { --bg:#0b0b0f; --card:#15151c; --line:#2a2a35; --text:#e8e8ee; --muted:#9a9aab; --accent:#8fb4ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { padding:24px 20px 8px; max-width:900px; margin:auto; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; }
+  input[type=search] { flex:1; min-width:200px; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:16px; }
+  a.btn { padding:12px 16px; border-radius:12px; background:var(--accent); color:#0b0b0f; text-decoration:none; font-weight:600; white-space:nowrap; }
+  main { max-width:900px; margin:auto; padding:8px 20px 40px; }
+  h2 { font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:24px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+  a.game { display:block; padding:16px; border-radius:14px; background:var(--card); border:1px solid var(--line); color:var(--text); text-decoration:none; }
+  a.game:hover, a.game:focus { border-color:var(--accent); }
+  .name { font-weight:600; margin-bottom:4px; }
+  .sys { color:var(--muted); font-size:13px; }
+  .empty, .err { color:var(--muted); padding:20px; border:1px dashed var(--line); border-radius:14px; }
+  .err { color:#ff9a9a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 Retro Arcade</h1>
+  <p class="sub">Running on your Red Magic server.</p>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search games…" autocomplete="off">
+    <a class="btn" href="play.html">Play a file from this device</a>
+  </div>
+</header>
+<main id="list"><p class="empty">Loading games…</p></main>
+
+<script>
+const SYSTEM_NAMES = {
+  nes:"NES", snes:"SNES", gb:"Game Boy / Color", gba:"Game Boy Advance", n64:"Nintendo 64",
+  nds:"Nintendo DS", segaMD:"Mega Drive / Genesis", segaMS:"Master System", segaGG:"Game Gear",
+  psx:"PlayStation", psp:"PSP", desmume2015:"Nintendo DS", melonds:"Nintendo DS", atari2600:"Atari 2600", arcade:"Arcade"
+};
+const list = document.getElementById('list');
+const q = document.getElementById('q');
+let games = [];
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render(){
+  const term = q.value.trim().toLowerCase();
+  const shown = games.filter(g => !term || g.name.toLowerCase().includes(term) || (SYSTEM_NAMES[g.core]||g.core).toLowerCase().includes(term));
+  if (!games.length) { list.innerHTML = '<p class="empty">No games yet. Put ROMs in the <b>roms</b> folder and add them to <b>games.json</b>.</p>'; return; }
+  if (!shown.length) { list.innerHTML = '<p class="empty">No matches.</p>'; return; }
+  const groups = {};
+  shown.forEach(g => (groups[g.core] ||= []).push(g));
+  list.innerHTML = Object.keys(groups).sort().map(core => `
+    <h2>${esc(SYSTEM_NAMES[core] || core)}</h2>
+    <div class="grid">${groups[core].sort((a,b)=>a.name.localeCompare(b.name)).map(g => `
+      <a class="game" href="play.html?rom=${encodeURIComponent(g.file)}&core=${encodeURIComponent(g.core)}&name=${encodeURIComponent(g.name)}">
+        <div class="name">${esc(g.name)}</div><div class="sys">${esc(SYSTEM_NAMES[core] || core)}</div>
+      </a>`).join('')}
+    </div>`).join('');
+}
+
+fetch('games.json', {cache:'no-store'})
+  .then(r => { if (!r.ok) throw new Error('games.json not found'); return r.json(); })
+  .then(data => { games = (data.games || []).filter(g => g.name && g.file && g.core); render(); })
+  .catch(e => { list.innerHTML = '<p class="err">Couldn\'t load games.json: ' + esc(e.message) + '. Check it\'s in the same folder and the commas/brackets are right.</p>'; });
+q.addEventListener('input', render);
+</script>
+</body>
+</html>

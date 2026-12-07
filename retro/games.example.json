@@ -1,0 +1,7 @@
+{
+  "games": [
+    { "name": "Example Mega Drive Game", "file": "roms/example.md", "core": "segaMD" },
+    { "name": "Example GBA Game", "file": "roms/example.gba", "core": "gba" },
+    { "name": "Example DS Game", "file": "roms/example.nds", "core": "nds" }
+  ]
+}

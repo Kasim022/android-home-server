@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Playing…</title>
+<style>
+  html, body { margin:0; height:100%; background:#000; color:#e8e8ee; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  #wrap { position:fixed; inset:0; }
+  #game { width:100%; height:100%; }
+  #back { position:fixed; top:10px; left:10px; z-index:9999; padding:8px 12px; border-radius:10px; background:rgba(20,20,28,.8); color:#e8e8ee; text-decoration:none; font-size:14px; }
+  #picker { max-width:480px; margin:60px auto; padding:24px; background:#15151c; border:1px solid #2a2a35; border-radius:16px; }
+  #picker h1 { margin-top:0; font-size:22px; }
+  #picker p { color:#9a9aab; }
+  label { display:block; margin:16px 0 6px; font-weight:600; }
+  select, input[type=file] { width:100%; padding:10px; border-radius:10px; border:1px solid #2a2a35; background:#0b0b0f; color:#e8e8ee; font-size:16px; }
+  button { margin-top:20px; width:100%; padding:14px; border:0; border-radius:12px; background:#8fb4ff; color:#0b0b0f; font-weight:700; font-size:16px; }
+</style>
+</head>
+<body>
+<a id="back" href="index.html">← Games</a>
+
+<div id="picker" hidden>
+  <h1>Play a file from this device</h1>
+  <p>The game runs in this browser; nothing is uploaded to the server.</p>
+  <label for="file">Game file</label>
+  <input type="file" id="file">
+  <label for="core">System</label>
+  <select id="core">
+    <option value="">Auto-detect from file extension</option>
+    <option value="nes">NES</option>
+    <option value="snes">SNES</option>
+    <option value="gb">Game Boy / Color</option>
+    <option value="gba">Game Boy Advance</option>
+    <option value="n64">Nintendo 64</option>
+    <option value="nds">Nintendo DS</option>
+    <option value="segaMD">Mega Drive / Genesis</option>
+    <option value="segaMS">Master System</option>
+    <option value="segaGG">Game Gear</option>
+    <option value="psx">PlayStation</option>
+    <option value="psp">PSP</option>
+    <option value="atari2600">Atari 2600</option>
+    <option value="arcade">Arcade</option>
+  </select>
+  <button id="go">Play</button>
+</div>
+
+<div id="wrap" hidden><div id="game"></div></div>
+
+<script>
+// Pick the emulator from the file extension when no system is given.
+const EXT_TO_CORE = {
+  nes:"nes", fds:"nes", sfc:"snes", smc:"snes", gb:"gb", gbc:"gb", gba:"gba",
+  n64:"n64", z64:"n64", v64:"n64", nds:"nds",
+  md:"segaMD", gen:"segaMD", smd:"segaMD", sms:"segaMS", gg:"segaGG",
+  a26:"atari2600", cue:"psx", pbp:"psx", chd:"psx", cso:"psp"
+};
+function guessCore(filename){
+  const ext = (filename.split('.').pop() || '').toLowerCase();
+  return EXT_TO_CORE[ext] || '';
+}
+
+function start(url, core, name){
+  document.getElementById('picker').hidden = true;
+  document.getElementById('wrap').hidden = false;
+  document.title = name + ' – Retro Arcade';
+  window.EJS_player = '#game';
+  window.EJS_core = core;
+  window.EJS_gameUrl = url;
+  window.EJS_gameName = name;               // keeps save files separate per game
+  window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+  window.EJS_startOnLoaded = true;
+  window.EJS_color = '#8fb4ff';
+  const s = document.createElement('script');
+  s.src = window.EJS_pathtodata + 'loader.js';
+  document.body.appendChild(s);
+}
+
+const params = new URLSearchParams(location.search);
+const rom = params.get('rom');
+if (rom) {
+  const name = params.get('name') || rom.split('/').pop().replace(/\.[^.]+$/, '');
+  const core = params.get('core') || guessCore(rom);
+  if (!core) { alert("Couldn't tell which system this is. Add a \"core\" to it in games.json."); location.href = 'index.html'; }
+  else start(rom, core, name);
+} else {
+  document.getElementById('picker').hidden = false;
+  document.getElementById('go').addEventListener('click', () => {
+    const f = document.getElementById('file').files[0];
+    if (!f) { alert('Pick a game file first.'); return; }
+    const core = document.getElementById('core').value || guessCore(f.name);
+    if (!core) { alert('Choose the system from the list.'); return; }
+    start(URL.createObjectURL(f), core, f.name.replace(/\.[^.]+$/, ''));
+  });
+}
+</script>
+</body>
+</html>
