@@ -11,6 +11,12 @@ subscription and no ports open to the internet.
 
 ---
 
+<img width="1906" height="913" alt="file manager" src="https://github.com/user-attachments/assets/53fa53d6-878b-46c6-af21-50dcc50b92ac" />
+
+*The file manager browsing the media SSD. Storage locations include the Jellyfin library, web hosting, AI models, phone storage and the USB disk. Titles are hidden.*
+
+---
+
 ## Requirements
 
 ### Hardware
